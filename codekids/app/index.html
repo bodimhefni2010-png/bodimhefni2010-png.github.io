@@ -90,7 +90,7 @@ const I18={"كود زون":{"en":"Code Zone","fr":"Code Zone","es":"Code Zone","
 const LANGS=[['ar','العربية'],['en','English'],['fr','Français'],['es','Español'],['it','Italiano'],['ru','Русский']];
 let LANG=localStorage.getItem('ckLang')||'';
 if(!LANG){const n=(navigator.language||'ar').slice(0,2).toLowerCase();LANG=LANGS.some(x=>x[0]===n)?n:'ar'}
-function setLang(l){LANG=l;localStorage.setItem('ckLang',l);document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';trAll();tab('me')}
+function setLang(l){LANG=l;localStorage.setItem('ckLang',l);document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';location.reload()}
 function trStr(s){if(LANG==='ar'||!s)return s;const ex=I18[s.trim()];if(ex&&ex[LANG])return s.replace(s.trim(),ex[LANG]);const m=s.match(/^([^\u0600-\u06FF]*?)([\u0600-\u06FF].*?[\u0600-\u06FF!.:؟?]|[\u0600-\u06FF]+)([^\u0600-\u06FF]*)$/s);if(!m)return s;
  const full=m[2].trim();if(I18[full]&&I18[full][LANG])return m[1]+I18[full][LANG]+m[3];
  if(full.length>70)return s;
@@ -126,6 +126,15 @@ async function getJSON(f){const r=await fetch(API+f+'?t='+Date.now(),{cache:'no-
 let PATHS=[];
 function mergeContent(c){PF=!!c.priceForeign;CRED=c.credits||null;if(c.paths)PATHS=c.paths;if(c.enc)ENC=c.enc;const keep=TRACKS.filter(t=>ENC.some(e=>e.id===t.id));TRACKS.splice(0,TRACKS.length,...c.tracks,...keep);TRACKS.forEach(t=>{if(t.f){try{const x=JSON.parse(localStorage.getItem('ckL_'+t.id)||'null');if(Array.isArray(x)&&x.length)t.L=x;else if(x&&x.L&&x.L.length)t.L=x.L}catch(e){}}});recount()}
 async function syncParts(){let ch=0;for(const t of TRACKS.filter(t=>t.f)){try{const ids=t.parts||[t.id];let all=[];let ok=0;for(const id of ids){try{const x=await getJSON('content/'+id+'.json');if(x&&x.L&&x.L.length){all=all.concat(x.L);ok=1}}catch(e){}}if(ok){const n=JSON.stringify(all);if(localStorage.getItem('ckL_'+t.id)!==n){localStorage.setItem('ckL_'+t.id,n);t.L=all;ch=1}}}catch(e){}}if(ch){recount();toast('تم تحديث المحتوى');if(!$('#ed')&&!$('#qz'))home()}}
+const OVK=['t','intro','s','tip','q','hw','ex'];
+async function applyOv(){if(!LANG||LANG==='ar')return;let ch=0;const langs=LANG==='en'?['en']:['en',LANG];
+for(const t of TRACKS.filter(t=>t.f)){try{const ids=t.parts||[t.id];const out=[];let ok=0;
+for(const id of ids){let b;try{b=await getJSON('content/'+id+'.json')}catch(e){continue}if(!b||!b.L)continue;const L=b.L.map(x=>Object.assign({},x));
+for(const lg of langs){try{const o=await getJSON('content/'+lg+'/'+id+'.json');if(o&&o.L){o.L.forEach((x,i)=>{if(L[i]&&x)OVK.forEach(k=>{if(x[k]!==undefined)L[i][k]=x[k]})});ok=1}}catch(e){}}
+out.push(...L)}
+if(ok&&out.length){t.L=out;ch=1}}catch(e){}}
+if(ch&&!$('#ed')&&!$('#qz'))home()}
+const _sp0=syncParts;syncParts=async function(){await _sp0();await applyOv()};
 async function syncContent(){try{const c=await getJSON('content.json');if(c&&c.tracks&&c.v>=BV){const old=localStorage.getItem('ckcont');const n=JSON.stringify(c);if(old!==n){localStorage.setItem('ckcont',n);mergeContent(c);toast('تم تحديث المحتوى');if(!$('#ed')&&!$('#qz'))home()}}}catch(e){}syncParts()}
 try{const c=JSON.parse(localStorage.getItem('ckcont')||'null');if(c&&c.v>=BV)mergeContent(c)}catch(e){}
 
